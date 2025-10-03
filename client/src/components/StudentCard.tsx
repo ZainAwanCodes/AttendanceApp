@@ -1,6 +1,7 @@
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { type Student } from "@shared/schema";
+import { User } from "lucide-react";
 
 interface StudentCardProps {
   student: Student;
@@ -23,25 +24,39 @@ export default function StudentCard({
 
   return (
     <Card
-      className="p-4 hover-elevate cursor-pointer"
+      className="p-4 hover-elevate active-elevate-2 cursor-pointer transition-all group"
       onClick={onClick}
       data-testid={`student-card-${student.rollNo}`}
     >
       <div className="flex items-center gap-4">
-        <Checkbox
-          checked={isPresent}
-          onCheckedChange={() => onToggle(student.rollNo)}
-          onClick={(e) => e.stopPropagation()}
-          data-testid={`checkbox-${student.rollNo}`}
-        />
+        <div onClick={(e) => e.stopPropagation()} className="flex-shrink-0">
+          <Checkbox
+            checked={isPresent}
+            onCheckedChange={() => onToggle(student.rollNo)}
+            data-testid={`checkbox-${student.rollNo}`}
+            className="w-5 h-5"
+          />
+        </div>
         
-        <div className="flex items-center justify-center w-10 h-10 rounded-full bg-primary/10 text-primary font-semibold flex-shrink-0">
-          {initials}
+        <div className={`flex items-center justify-center w-12 h-12 rounded-xl ${
+          isPresent ? 'bg-chart-2/10 text-chart-2' : 'bg-muted text-muted-foreground'
+        } font-semibold flex-shrink-0 transition-all group-hover:scale-105`}>
+          {initials || <User className="w-5 h-5" />}
         </div>
         
         <div className="flex-1 min-w-0">
-          <p className="font-medium text-foreground truncate">{student.name}</p>
+          <p className="font-medium text-foreground truncate group-hover:text-primary transition-colors">
+            {student.name}
+          </p>
           <p className="text-sm text-muted-foreground">Roll No: {student.rollNo}</p>
+        </div>
+
+        <div className={`px-3 py-1 rounded-full text-xs font-medium transition-all ${
+          isPresent 
+            ? 'bg-chart-2/10 text-chart-2' 
+            : 'bg-chart-3/10 text-chart-3'
+        }`}>
+          {isPresent ? 'Present' : 'Absent'}
         </div>
       </div>
     </Card>

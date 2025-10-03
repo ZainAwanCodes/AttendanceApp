@@ -20,7 +20,7 @@ export default function FloatingActionBar({
         <Button
           size="icon"
           variant="outline"
-          className="h-12 w-12 rounded-full shadow-lg bg-card"
+          className="rounded-full shadow-lg bg-card"
           onClick={onMarkAllPresent}
           title="Mark All Present"
           data-testid="button-mark-all-present"
@@ -32,7 +32,7 @@ export default function FloatingActionBar({
         <Button
           size="icon"
           variant="outline"
-          className="h-12 w-12 rounded-full shadow-lg bg-card"
+          className="rounded-full shadow-lg bg-card"
           onClick={onMarkAllAbsent}
           title="Mark All Absent"
           data-testid="button-mark-all-absent"
@@ -42,7 +42,7 @@ export default function FloatingActionBar({
       )}
       <Button
         size="icon"
-        className="h-14 w-14 rounded-full shadow-xl"
+        className="rounded-full shadow-xl scale-110"
         onClick={onSave}
         data-testid="button-save"
       >
