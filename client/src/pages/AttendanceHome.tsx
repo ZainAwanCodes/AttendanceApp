@@ -1,16 +1,19 @@
 import { useState, useMemo } from "react";
 import { format } from "date-fns";
-import { studentData, type Subject, type RollNumber } from "@shared/schema";
+import { studentData, type Subject } from "@shared/schema";
+import { BookOpen, Users, Search as SearchIcon } from "lucide-react";
+import AppHeader from "@/components/AppHeader";
+import HeroMetrics from "@/components/HeroMetrics";
 import SubjectSelector from "@/components/SubjectSelector";
 import SearchBar from "@/components/SearchBar";
 import StudentCard from "@/components/StudentCard";
-import StatsCards from "@/components/StatsCards";
 import AttendancePieChart from "@/components/AttendancePieChart";
 import StudentProfileModal from "@/components/StudentProfileModal";
-import { Button } from "@/components/ui/button";
-import { Save } from "lucide-react";
+import FloatingActionBar from "@/components/FloatingActionBar";
+import EmptyState from "@/components/EmptyState";
 import { useToast } from "@/hooks/use-toast";
 import { storageUtils } from "@/lib/storage";
+import { Card } from "@/components/ui/card";
 
 export default function AttendanceHome() {
   const [selectedSubject, setSelectedSubject] = useState<Subject | null>(null);
@@ -41,7 +44,10 @@ export default function AttendanceHome() {
     const total = students.length;
     const present = Object.values(attendance).filter(Boolean).length;
     const absent = Object.keys(attendance).length - present;
-    return { total, present, absent };
+    const percentage = Object.keys(attendance).length > 0 
+      ? Math.round((present / Object.keys(attendance).length) * 100)
+      : 0;
+    return { total, present, absent, percentage };
   }, [attendance, students.length]);
 
   const handleToggleAttendance = (rollNo: string) => {
@@ -49,6 +55,30 @@ export default function AttendanceHome() {
       ...prev,
       [rollNo]: !prev[rollNo],
     }));
+  };
+
+  const handleMarkAllPresent = () => {
+    const newAttendance: Record<string, boolean> = {};
+    students.forEach(s => {
+      newAttendance[s.rollNo] = true;
+    });
+    setAttendance(newAttendance);
+    toast({
+      title: "Marked all present",
+      description: "All students have been marked as present",
+    });
+  };
+
+  const handleMarkAllAbsent = () => {
+    const newAttendance: Record<string, boolean> = {};
+    students.forEach(s => {
+      newAttendance[s.rollNo] = false;
+    });
+    setAttendance(newAttendance);
+    toast({
+      title: "Marked all absent",
+      description: "All students have been marked as absent",
+    });
   };
 
   const handleSave = () => {
@@ -85,53 +115,101 @@ export default function AttendanceHome() {
   };
 
   return (
-    <div className="min-h-screen pb-24 px-4 pt-6 max-w-2xl mx-auto" data-testid="page-attendance-home">
-      <h1 className="text-3xl font-bold mb-6 text-foreground">Mark Attendance</h1>
+    <div className="min-h-screen bg-background" data-testid="page-attendance-home">
+      <AppHeader title="Mark Attendance" />
+      
+      <div className="max-w-7xl mx-auto px-4 py-6 pb-24 space-y-8">
+        <div className="sticky top-20 z-30 bg-background/95 backdrop-blur-sm py-4 -mx-4 px-4 border-b border-border">
+          <SubjectSelector
+            selectedSubject={selectedSubject}
+            onSelectSubject={setSelectedSubject}
+          />
+        </div>
 
-      <div className="space-y-6">
-        <SubjectSelector
-          selectedSubject={selectedSubject}
-          onSelectSubject={setSelectedSubject}
-        />
-
-        {selectedSubject && (
+        {selectedSubject ? (
           <>
-            <SearchBar value={searchQuery} onChange={setSearchQuery} />
-
-            <StatsCards
+            <HeroMetrics
               total={stats.total}
               present={stats.present}
               absent={stats.absent}
+              percentage={stats.percentage}
             />
 
-            <AttendancePieChart present={stats.present} absent={stats.absent} />
+            <div className="grid md:grid-cols-2 gap-8">
+              <Card className="p-6">
+                <h3 className="text-lg font-semibold mb-4 text-foreground">Attendance Overview</h3>
+                <AttendancePieChart present={stats.present} absent={stats.absent} />
+              </Card>
 
-            <div className="space-y-3">
-              <h3 className="font-semibold text-foreground">Students</h3>
-              {filteredStudents.map((student) => (
-                <StudentCard
-                  key={student.rollNo}
-                  student={student}
-                  isPresent={attendance[student.rollNo] || false}
-                  onToggle={handleToggleAttendance}
-                  onClick={() => setSelectedStudent(student.rollNo)}
-                />
-              ))}
+              <Card className="p-6">
+                <h3 className="text-lg font-semibold mb-4 text-foreground">Quick Stats</h3>
+                <div className="space-y-4">
+                  <div className="flex justify-between items-center p-4 rounded-lg bg-muted/50">
+                    <span className="text-sm text-muted-foreground">Subject</span>
+                    <span className="font-semibold text-foreground">{selectedSubject}</span>
+                  </div>
+                  <div className="flex justify-between items-center p-4 rounded-lg bg-muted/50">
+                    <span className="text-sm text-muted-foreground">Date</span>
+                    <span className="font-semibold text-foreground">{format(new Date(), "PPP")}</span>
+                  </div>
+                  <div className="flex justify-between items-center p-4 rounded-lg bg-muted/50">
+                    <span className="text-sm text-muted-foreground">Marked</span>
+                    <span className="font-semibold text-foreground">
+                      {Object.keys(attendance).length} / {stats.total}
+                    </span>
+                  </div>
+                </div>
+              </Card>
             </div>
+
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-xl font-semibold text-foreground flex items-center gap-2">
+                  <Users className="w-5 h-5" />
+                  Students
+                </h3>
+              </div>
+              
+              <div className="sticky top-36 z-20 bg-background/95 backdrop-blur-sm py-3">
+                <SearchBar value={searchQuery} onChange={setSearchQuery} />
+              </div>
+
+              <div className="grid gap-3">
+                {filteredStudents.length > 0 ? (
+                  filteredStudents.map((student) => (
+                    <StudentCard
+                      key={student.rollNo}
+                      student={student}
+                      isPresent={attendance[student.rollNo] || false}
+                      onToggle={handleToggleAttendance}
+                      onClick={() => setSelectedStudent(student.rollNo)}
+                    />
+                  ))
+                ) : (
+                  <EmptyState
+                    icon={SearchIcon}
+                    title="No students found"
+                    description="Try adjusting your search query"
+                  />
+                )}
+              </div>
+            </div>
+
+            <FloatingActionBar
+              onSave={handleSave}
+              onMarkAllPresent={handleMarkAllPresent}
+              onMarkAllAbsent={handleMarkAllAbsent}
+              showMarkAllActions={true}
+            />
           </>
+        ) : (
+          <EmptyState
+            icon={BookOpen}
+            title="Select a subject to begin"
+            description="Choose a subject from the list above to start marking attendance"
+          />
         )}
       </div>
-
-      {selectedSubject && (
-        <Button
-          className="fixed bottom-20 right-6 rounded-full shadow-lg h-14 w-14"
-          size="icon"
-          onClick={handleSave}
-          data-testid="button-save"
-        >
-          <Save className="w-5 h-5" />
-        </Button>
-      )}
 
       {selectedStudent && selectedSubject && (
         <StudentProfileModal

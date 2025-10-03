@@ -1,6 +1,10 @@
 import { useState, useMemo } from "react";
 import { format } from "date-fns";
 import { subjects, studentData, type Subject, type RollNumber } from "@shared/schema";
+import { Calendar as CalendarIcon, FileText, Filter } from "lucide-react";
+import AppHeader from "@/components/AppHeader";
+import HeroMetrics from "@/components/HeroMetrics";
+import EmptyState from "@/components/EmptyState";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -17,7 +21,6 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
-import { CalendarIcon } from "lucide-react";
 import { storageUtils } from "@/lib/storage";
 
 export default function AttendanceHistory() {
@@ -33,108 +36,124 @@ export default function AttendanceHistory() {
   }, [selectedSubject, selectedDate, records]);
 
   const stats = useMemo(() => {
-    if (!filteredRecord) return { present: 0, absent: 0, total: 0 };
+    if (!filteredRecord) return { present: 0, absent: 0, total: 0, percentage: 0 };
     const attendance = Object.values(filteredRecord.attendance);
     const present = attendance.filter(Boolean).length;
     const total = attendance.length;
     const absent = total - present;
-    return { present, absent, total };
+    const percentage = total > 0 ? Math.round((present / total) * 100) : 0;
+    return { present, absent, total, percentage };
   }, [filteredRecord]);
 
   return (
-    <div className="min-h-screen pb-24 px-4 pt-6 max-w-2xl mx-auto" data-testid="page-attendance-history">
-      <h1 className="text-3xl font-bold mb-6 text-foreground">Attendance History</h1>
-
-      <div className="space-y-6">
-        <div className="space-y-3">
-          <label className="text-sm font-medium text-foreground">Select Subject</label>
-          <Select
-            value={selectedSubject || undefined}
-            onValueChange={(value) => setSelectedSubject(value as Subject)}
-          >
-            <SelectTrigger data-testid="select-subject">
-              <SelectValue placeholder="Choose a subject" />
-            </SelectTrigger>
-            <SelectContent>
-              {subjects.map((subject) => (
-                <SelectItem key={subject} value={subject}>
-                  {subject}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-
-        <div className="space-y-3">
-          <label className="text-sm font-medium text-foreground">Select Date</label>
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button
-                variant="outline"
-                className="w-full justify-start text-left"
-                data-testid="button-date-picker"
+    <div className="min-h-screen bg-background" data-testid="page-attendance-history">
+      <AppHeader title="Attendance History" />
+      
+      <div className="max-w-7xl mx-auto px-4 py-6 pb-24 space-y-8">
+        <div className="sticky top-20 z-30 bg-background/95 backdrop-blur-sm py-4 -mx-4 px-4 border-b border-border">
+          <div className="flex items-center gap-2 mb-4">
+            <Filter className="w-5 h-5 text-muted-foreground" />
+            <h2 className="text-lg font-semibold text-foreground">Filters</h2>
+          </div>
+          
+          <div className="grid md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-foreground">Subject</label>
+              <Select
+                value={selectedSubject || undefined}
+                onValueChange={(value) => setSelectedSubject(value as Subject)}
               >
-                <CalendarIcon className="mr-2 h-4 w-4" />
-                {selectedDate ? format(selectedDate, "PPP") : "Pick a date"}
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-auto p-0">
-              <Calendar
-                mode="single"
-                selected={selectedDate}
-                onSelect={setSelectedDate}
-                initialFocus
-              />
-            </PopoverContent>
-          </Popover>
+                <SelectTrigger data-testid="select-subject" className="h-11">
+                  <SelectValue placeholder="Choose a subject" />
+                </SelectTrigger>
+                <SelectContent>
+                  {subjects.map((subject) => (
+                    <SelectItem key={subject} value={subject}>
+                      {subject}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-foreground">Date</label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className="w-full h-11 justify-start text-left"
+                    data-testid="button-date-picker"
+                  >
+                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    {selectedDate ? format(selectedDate, "PPP") : "Pick a date"}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <Calendar
+                    mode="single"
+                    selected={selectedDate}
+                    onSelect={setSelectedDate}
+                    initialFocus
+                  />
+                </PopoverContent>
+              </Popover>
+            </div>
+          </div>
         </div>
 
         {filteredRecord ? (
           <>
-            <Card className="p-6">
-              <div className="grid grid-cols-3 gap-4 text-center">
-                <div>
-                  <p className="text-2xl font-bold text-foreground">{stats.total}</p>
-                  <p className="text-sm text-muted-foreground">Total</p>
-                </div>
-                <div>
-                  <p className="text-2xl font-bold text-chart-2">{stats.present}</p>
-                  <p className="text-sm text-muted-foreground">Present</p>
-                </div>
-                <div>
-                  <p className="text-2xl font-bold text-chart-3">{stats.absent}</p>
-                  <p className="text-sm text-muted-foreground">Absent</p>
-                </div>
-              </div>
-            </Card>
+            <HeroMetrics
+              total={stats.total}
+              present={stats.present}
+              absent={stats.absent}
+              percentage={stats.percentage}
+            />
 
-            <div className="space-y-3">
-              <h3 className="font-semibold text-foreground">Student Status</h3>
-              {Object.entries(filteredRecord.attendance).map(([rollNo, isPresent]) => (
-                <Card key={rollNo} className="p-4">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="font-medium text-foreground">
-                        {studentData[rollNo as RollNumber] || "Unknown Student"}
-                      </p>
-                      <p className="text-sm text-muted-foreground">Roll No: {rollNo}</p>
+            <div className="space-y-4">
+              <div className="flex items-center gap-2">
+                <FileText className="w-5 h-5 text-muted-foreground" />
+                <h3 className="text-xl font-semibold text-foreground">Student Records</h3>
+              </div>
+
+              <div className="grid gap-3">
+                {Object.entries(filteredRecord.attendance).map(([rollNo, isPresent]) => (
+                  <Card key={rollNo} className="p-4 hover-elevate transition-all">
+                    <div className="flex items-center justify-between gap-4">
+                      <div className="flex items-center gap-4">
+                        <div className="flex items-center justify-center w-10 h-10 rounded-full bg-primary/10 text-primary font-semibold flex-shrink-0">
+                          {(studentData[rollNo as RollNumber] || "U").split(" ").map(n => n[0]).slice(0, 2).join("")}
+                        </div>
+                        <div>
+                          <p className="font-medium text-foreground">
+                            {studentData[rollNo as RollNumber] || "Unknown Student"}
+                          </p>
+                          <p className="text-sm text-muted-foreground">Roll No: {rollNo}</p>
+                        </div>
+                      </div>
+                      <Badge 
+                        variant={isPresent ? "default" : "destructive"}
+                        className="px-4 py-1"
+                      >
+                        {isPresent ? "Present" : "Absent"}
+                      </Badge>
                     </div>
-                    <Badge variant={isPresent ? "default" : "destructive"}>
-                      {isPresent ? "Present" : "Absent"}
-                    </Badge>
-                  </div>
-                </Card>
-              ))}
+                  </Card>
+                ))}
+              </div>
             </div>
           </>
         ) : (
-          <Card className="p-12 text-center">
-            <p className="text-muted-foreground">
-              {selectedSubject && selectedDate
-                ? "No attendance record found for selected date and subject"
-                : "Please select a subject and date to view attendance history"}
-            </p>
-          </Card>
+          <EmptyState
+            icon={CalendarIcon}
+            title={selectedSubject && selectedDate ? "No records found" : "Select filters"}
+            description={
+              selectedSubject && selectedDate
+                ? "No attendance record found for the selected date and subject"
+                : "Please select a subject and date to view attendance history"
+            }
+          />
         )}
       </div>
     </div>
